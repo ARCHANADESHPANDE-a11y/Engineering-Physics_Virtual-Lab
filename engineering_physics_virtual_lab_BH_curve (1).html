@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineering Physics Virtual Lab | B-H Curve</title>
+<style>
+:root{--navy:#173b60;--blue:#2463a6;--ink:#172536;--muted:#627386;--line:#d9e2ec;--bg:#f3f6fa;--white:#fff;--teal:#087e8b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.45}
+header{background:linear-gradient(115deg,#143451,#245f91);color:white;padding:25px 22px}
+header .wrap,main{max-width:1180px;margin:auto}
+.eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.82}
+h1{margin:5px 0;font-size:clamp(24px,4vw,34px)}
+header p{margin:5px 0 0;color:#e2edf7}
+main{padding:22px 16px 40px}
+.notice{background:#fff8e8;border:1px solid #efd59b;border-radius:10px;padding:12px 15px;margin-bottom:17px;font-size:13px;color:#604b20}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:17px;align-items:start}
+.card{background:var(--white);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 2px 8px rgba(23,53,82,.045)}
+.card h2{font-size:18px;margin:0 0 13px;color:var(--navy)}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 5px}
+select,input[type=number]{width:100%;padding:10px;border:1px solid #bdcad8;border-radius:8px;background:white;color:var(--ink);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.range-head{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.value{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.small{font-size:12px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:8px;padding:10px 13px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.94)}
+button.secondary{background:#e8eef5;color:#24415e}
+button.teal{background:var(--teal)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.readings{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.metric{background:#f2f6fa;border-radius:9px;padding:10px}
+.metric .k{font-size:11px;color:var(--muted)}
+.metric .v{font-size:18px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.graph-card{min-width:0}
+.graph-wrap{position:relative;width:100%;height:390px}
+canvas{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:15px;font-size:12px;color:var(--muted);margin-top:7px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.dot.blue{background:#2463a6}.dot.orange{background:#e07a26}.dot.green{background:#15966c}
+.explain{margin-top:15px;font-size:13px;color:#43566b}
+.table-card{margin-top:17px;overflow:hidden}
+.table-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid #e5ebf1;text-align:right}
+th{background:#f1f5f9;color:#344b63}
+th:first-child,td:first-child{text-align:center}
+.empty{text-align:center;color:var(--muted);padding:22px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.graph-wrap{height:320px}.readings{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Department of Physics • Engineering Physics</div>
+<h1>Virtual Laboratory: B-H Curve of Magnetic Materials</h1>
+<p>Explore magnetic hysteresis, retentivity, coercivity and saturation.</p>
+</div></header>
+<main>
+<div class="notice"><strong>Learning-model notice:</strong> This first prototype uses a simplified mathematical hysteresis model and illustrative material parameters. It is not a calibrated representation of a particular specimen. Replace the presets with verified laboratory data before using the values for research or formal material characterization.</div>
+<div class="grid">
+<section class="card">
+<h2>Experiment controls</h2>
+<label for="material">Select magnetic material</label>
+<select id="material">
+<option value="soft">Soft iron (illustrative)</option>
+<option value="silicon">Silicon steel (illustrative)</option>
+<option value="hard">Hard steel (illustrative)</option>
+</select>
+<div class="row2">
+<div><label for="turns">Number of turns, N</label><input id="turns" type="number" min="10" max="5000" step="10" value="500"></div>
+<div><label for="length">Solenoid length, l (m)</label><input id="length" type="number" min="0.05" max="2" step="0.05" value="0.25"></div>
+</div>
+<label for="current">Magnetizing current, I</label>
+<div class="range-head"><span>0 A</span><span class="value" id="currentText">1.00 A</span><span id="maxCurrent">2.00 A</span></div>
+<input id="current" type="range" min="0" max="2" step="0.01" value="1">
+<label for="direction">Direction of current sweep</label>
+<select id="direction"><option value="up">Increasing field (ascending branch)</option><option value="down">Decreasing field (descending branch)</option></select>
+<div class="actions">
+<button id="addReading" class="teal">Add observation</button>
+<button id="reset" class="secondary">Reset controls</button>
+</div>
+<div class="readings">
+<div class="metric"><div class="k">Field intensity, H</div><div class="v" id="hValue">2000</div><div class="small">A/m</div></div>
+<div class="metric"><div class="k">Flux density, B</div><div class="v" id="bValue">1.60</div><div class="small">T</div></div>
+<div class="metric"><div class="k">Saturation, Bs</div><div class="v" id="bsValue">1.60</div><div class="small">T (model)</div></div>
+<div class="metric"><div class="k">Retentivity, Br</div><div class="v" id="brValue">0.49</div><div class="small">T (model)</div></div>
+<div class="metric"><div class="k">Coercivity, Hc</div><div class="v" id="hcValue">80</div><div class="small">A/m (model)</div></div>
+<div class="metric"><div class="k">Loop area</div><div class="v" id="lossValue">—</div><div class="small">J/m³ per cycle</div></div>
+</div>
+<p class="small">Calculated using H = NI/l. The model uses separate ascending and descending branches to illustrate hysteresis.</p>
+</section>
+<section class="card graph-card">
+<h2>Live B-H hysteresis curve</h2>
+<div class="graph-wrap"><canvas id="plot" aria-label="B-H hysteresis graph"></canvas></div>
+<div class="legend"><span><i class="dot blue"></i>Hysteresis loop</span><span><i class="dot orange"></i>Current operating point</span><span><i class="dot green"></i>Axes</span></div>
+<div class="explain" id="materialInfo">Soft magnetic material: narrow hysteresis loop and relatively low coercivity in this illustrative model.</div>
+</section>
+</div>
+<section class="card table-card">
+<div class="table-head"><div><h2 style="margin:0">Observation table</h2><div class="small">Add readings at selected current values. Export the observations as a CSV file.</div></div>
+<div class="actions" style="margin-top:0"><button id="export" class="secondary">Export CSV</button><button id="clear" class="secondary">Clear table</button></div></div>
+<div class="table-scroll">
+<table><thead><tr><th>Sr. No.</th><th>Material</th><th>Current I (A)</th><th>Turns N</th><th>Length l (m)</th><th>H (A/m)</th><th>B (T)</th><th>Branch</th></tr></thead>
+<tbody id="observations"><tr><td colspan="8" class="empty">No observations recorded yet. Adjust the controls and select “Add observation”.</td></tr></tbody></table>
+</div>
+</section>
+<section class="card" style="margin-top:17px">
+<h2>Theory and formulae</h2>
+<p><strong>Magnetic field intensity:</strong> H = NI/l</p>
+<p><strong>Magnetic flux density:</strong> B = μ₀(H + M), where M is the magnetization of the material.</p>
+<p><strong>Retentivity (Br):</strong> The flux density remaining when the applied field is reduced to zero after magnetization.</p>
+<p><strong>Coercivity (Hc):</strong> The reverse field required to reduce the flux density to zero.</p>
+<p><strong>Hysteresis loss per unit volume per cycle:</strong> equal to the area enclosed by the B-H loop, ∮H dB (J/m³ per cycle).</p>
+<p class="small">In this prototype, the curve is generated by B = Bs tanh((H − Hc)/a) for the ascending branch and B = Bs tanh((H + Hc)/a) for the descending branch. The loop area is estimated numerically from the plotted model.</p>
+</section>
+</main>
+<footer>Engineering Physics Virtual Laboratory • Prototype 1.0 • For educational use</footer>
+<script>
+const presets={
+ soft:{name:"Soft iron",Bs:1.60,Hc:80,a:250,info:"Soft iron: narrow hysteresis loop and relatively low coercivity in this illustrative model."},
+ silicon:{name:"Silicon steel",Bs:1.80,Hc:120,a:300,info:"Silicon steel: illustrative loop parameters. Actual properties depend on grade, processing and direction of measurement."},
+ hard:{name:"Hard steel",Bs:1.50,Hc:800,a:350,info:"Hard steel: wider loop and higher coercivity in this illustrative model."}
+};
+const $=id=>document.getElementById(id);
+const mu0=4*Math.PI*1e-7;
+let rows=[];
+function params(){return presets[$("material").value]}
+function calc(){
+ const p=params(),N=Math.max(10,Number($("turns").value)||500),l=Math.max(.05,Number($("length").value)||.25);
+ const I=Number($("current").value),H=N*I/l,branch=$("direction").value;
+ const B=p.Bs*Math.tanh((H+(branch==="down"?p.Hc:-p.Hc))/p.a);
+ const Br=p.Bs*Math.tanh(p.Hc/p.a);
+ $("currentText").textContent=I.toFixed(2)+" A";
+ $("hValue").textContent=H.toFixed(1);
+ $("bValue").textContent=B.toFixed(3);
+ $("bsValue").textContent=p.Bs.toFixed(2);
+ $("brValue").textContent=Br.toFixed(3);
+ $("hcValue").textContent=p.Hc.toFixed(0);
+ $("materialInfo").textContent=p.info;
+ $("lossValue").textContent=loopArea(p).toFixed(1);
+ draw(H,B);
+ return {p,N,l,I,H,B,branch};
+}
+function branchB(H,p,branch){return p.Bs*Math.tanh((H+(branch==="down"?p.Hc:-p.Hc))/p.a)}
+function loopArea(p){
+ const hmax= Math.max(1500,p.Hc*3,p.a*4),n=1000,pts=[];
+ for(let i=0;i<=n;i++){let h=-hmax+2*hmax*i/n;pts.push([h,branchB(h,p,"up")])}
+ for(let i=0;i<=n;i++){let h=hmax-2*hmax*i/n;pts.push([h,branchB(h,p,"down")])}
+ let area=0;
+ for(let i=0;i<pts.length;i++){let j=(i+1)%pts.length;area+=pts[i][0]*pts[j][1]-pts[j][0]*pts[i][1]}
+ return Math.abs(area/2);
+}
+function draw(Hnow,Bnow){
+ const c=$("plot"),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ c.width=Math.max(1,rect.width*dpr);c.height=Math.max(1,rect.height*dpr);
+ const ctx=c.getContext("2d");ctx.scale(dpr,dpr);
+ const w=rect.width,h=rect.height,p=params();
+ const hmax=Math.max(1500,p.Hc*3,p.a*4,Math.abs(Hnow)*1.15),bmax=p.Bs*1.22;
+ const L=62,R=20,T=18,Bot=48,pw=w-L-R,ph=h-T-Bot;
+ const X=x=>L+(x+hmax)/(2*hmax)*pw,Y=y=>T+(bmax-y)/(2*bmax)*ph;
+ ctx.clearRect(0,0,w,h);
+ ctx.font="11px Arial";ctx.fillStyle="#607286";ctx.strokeStyle="#e5ebf1";ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){
+  let xv=-hmax+i*hmax/2;ctx.beginPath();ctx.moveTo(X(xv),T);ctx.lineTo(X(xv),T+ph);ctx.stroke();
+  ctx.textAlign="center";ctx.fillText((xv/1000).toFixed(1),X(xv),T+ph+17);
+  let yv=-bmax+i*bmax/2;ctx.beginPath();ctx.moveTo(L,Y(yv));ctx.lineTo(L+pw,Y(yv));ctx.stroke();
+  ctx.textAlign="right";ctx.fillText(yv.toFixed(1),L-8,Y(yv)+4);
+ }
+ ctx.strokeStyle="#15966c";ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(X(0),T);ctx.lineTo(X(0),T+ph);ctx.moveTo(L,Y(0));ctx.lineTo(L+pw,Y(0));ctx.stroke();
+ ctx.fillStyle="#43566b";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("H (kA/m)",L+pw/2,h-8);
+ ctx.save();ctx.translate(15,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText("B (T)",0,0);ctx.restore();
+ const path=(branch)=>{ctx.beginPath();for(let i=0;i<=500;i++){let x=-hmax+2*hmax*i/500,y=branchB(x,p,branch);if(i===0)ctx.moveTo(X(x),Y(y));else ctx.lineTo(X(x),Y(y))}};
+ ctx.lineWidth=2.6;ctx.strokeStyle="#2463a6";path("up");ctx.stroke();path("down");ctx.stroke();
+ ctx.fillStyle="#e07a26";ctx.beginPath();ctx.arc(X(Hnow),Y(Bnow),6,0,2*Math.PI);ctx.fill();ctx.strokeStyle="white";ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="#334b63";ctx.font="11px Arial";ctx.textAlign="left";ctx.fillText("Increasing H",L+8,T+13);
+}
+function renderRows(){
+ const body=$("observations");
+ if(!rows.length){body.innerHTML='<tr><td colspan="8" class="empty">No observations recorded yet. Adjust the controls and select “Add observation”.</td></tr>';return}
+ body.innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.material}</td><td>${r.I.toFixed(2)}</td><td>${r.N}</td><td>${r.l.toFixed(3)}</td><td>${r.H.toFixed(2)}</td><td>${r.B.toFixed(4)}</td><td>${r.branch}</td></tr>`).join("");
+}
+["material","turns","length","current","direction"].forEach(id=>$(id).addEventListener("input",calc));
+$("addReading").addEventListener("click",()=>{let r=calc();rows.push({material:r.p.name,I:r.I,N:r.N,l:r.l,H:r.H,B:r.B,branch:r.branch==="up"?"Increasing":"Decreasing"});renderRows()});
+$("reset").addEventListener("click",()=>{$("material").value="soft";$("turns").value=500;$("length").value=.25;$("current").value=1;$("direction").value="up";calc()});
+$("clear").addEventListener("click",()=>{rows=[];renderRows()});
+$("export").addEventListener("click",()=>{
+ if(!rows.length){alert("Please add at least one observation before exporting.");return}
+ const data=[["Sr No","Material","Current (A)","Turns","Length (m)","H (A/m)","B (T)","Branch"],...rows.map((r,i)=>[i+1,r.material,r.I,r.N,r.l,r.H,r.B,r.branch])];
+ const csv=data.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.href=url;a.download="BH_curve_observations.csv";a.click();URL.revokeObjectURL(url);
+});
+window.addEventListener("resize",calc);
+calc();
+</script>
+</body>
+</html>
